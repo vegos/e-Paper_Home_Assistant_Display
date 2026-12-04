@@ -1,9 +1,11 @@
-# Home Assistant e-Paper Dashboard
-
-A MicroPython dashboard for the Raspberry Pi Pico 2 W and Waveshare
-Pico-ePaper-2.13 V4. It reads selected Home Assistant entities over the local
-network and displays them on the 2.13-inch monochrome e-Paper panel.
-
+# e-Paper Display for Home Assistant  
+  
+A standalone e-paper display that shows Home Assistant readings at a glance.  
+It connects to Home Assistant over your local Wi-Fi network and displays
+temperatures, humidity, and thermostat status. It runs MicroPython on a
+Raspberry Pi Pico 2 W and uses a 2.13-inch monochrome Waveshare
+Pico-ePaper-2.13 V4 panel.  
+  
 ![Powered-on e-paper dashboard in its orange 3D-printed enclosure](./images/R1002979.JPG)
 
 
@@ -16,7 +18,9 @@ network and displays them on the 2.13-inch monochrome e-Paper panel.
 | Firmware | MicroPython for Raspberry Pi Pico 2 W (RP2 port) | [Official firmware downloads](https://micropython.org/download/RPI_PICO2_W/) |
 | IDE/uploader | Thonny | [thonny.org](https://thonny.org/) |
 | Display driver | Waveshare V4 MicroPython driver, included as `epd2in13.py` | [Upstream source](https://github.com/waveshareteam/Pico_ePaper_Code/blob/main/python/Pico_ePaper-2.13_V4.py) |
-
+   
+![Inside the enclosre](./images/R1002982.JPG)  
+  
 The Pico connects to Home Assistant over Wi-Fi and uses its REST API on the
 local network. The setup requires a Home Assistant long-lived access token and
 an NTP server reachable from the Pico. The API connection is plain HTTP, so
