@@ -53,20 +53,15 @@ def connect_wifi(wlan):
 
 
 def sync_clock():
-    if not hasattr(secrets, "TIMEZONE_OFFSET_SECONDS"):
-        timezone_offset = 2 * 60 * 60
-    else:
-        timezone_offset = int(secrets.TIMEZONE_OFFSET_SECONDS)
-
-    ntptime.host = secrets.NTP_HOST
-
     try:
+        ntptime.host = getattr(secrets, "NTP_HOST", ntptime.host)
         ntptime.settime()
-        print("Clock synchronized via NTP")
     except Exception as error:
         print("NTP sync failed:", error)
+        return False
 
-    return timezone_offset
+    print("Clock synchronized via NTP")
+    return True
 
 
 def format_last_update(epoch_seconds, timezone_offset):
@@ -102,8 +97,9 @@ def fetch_entity(entity_id):
             secrets.HA_HOST,
             secrets.HA_PORT,
             secrets.HA_TOKEN,
-        )
-        client.send(request.encode())
+        ).encode()
+        if client.write(request) != len(request):
+            raise OSError("Incomplete HTTP request to Home Assistant")
 
         response = b""
         while True:
@@ -353,12 +349,11 @@ def main():
     epd = EPD_2in13_V4_Portrait()
     epd.sleep()
     wlan = network.WLAN(network.STA_IF)
-    last_frame = None
+    last_display_state = None
     last_refresh = None
     panel_awake = False
     clock_synced = False
-    timezone_offset = 0
-    last_update = None
+    timezone_offset = int(getattr(secrets, "TIMEZONE_OFFSET_SECONDS", 2 * 60 * 60))
     poll_interval = max(
         MIN_POLL_INTERVAL_SECONDS,
         int(secrets.POLL_INTERVAL_SECONDS),
@@ -368,17 +363,17 @@ def main():
         try:
             connect_wifi(wlan)
             if not clock_synced:
-                timezone_offset = sync_clock()
-                clock_synced = True
+                clock_synced = sync_clock()
             dashboard = fetch_dashboard()
-            last_update = time.time()
+            last_update = time.time() if clock_synced else None
             frame = dashboard_values(dashboard)
+            display_state = (frame, clock_synced)
             now = time.ticks_ms()
             refresh_age = (
                 time.ticks_diff(now, last_refresh)
                 if last_refresh is not None else None
             )
-            values_changed = frame != last_frame
+            display_changed = display_state != last_display_state
             refresh_interval_passed = (
                 refresh_age is None
                 or refresh_age >= MIN_REFRESH_INTERVAL_MS
@@ -388,14 +383,14 @@ def main():
                 or refresh_age >= DAILY_REFRESH_INTERVAL_MS
             )
 
-            if daily_refresh_due or (values_changed and refresh_interval_passed):
+            if daily_refresh_due or (display_changed and refresh_interval_passed):
                 epd.init()
                 panel_awake = True
                 draw_screen(epd, dashboard, last_update, timezone_offset)
                 epd.sleep()
                 panel_awake = False
                 last_refresh = time.ticks_ms()
-                last_frame = frame
+                last_display_state = display_state
                 print("Displayed dashboard:", frame)
         except Exception as error:
             print("Update failed: {}".format(error))
