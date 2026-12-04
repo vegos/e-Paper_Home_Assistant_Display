@@ -27,7 +27,10 @@ driver.
 ## 3D-printed enclosure
 
 The [enclosure folder](enclosure/) contains the printable case, recessed
-USB-C back cover, fit tests, and power wiring instructions.
+USB-C back cover, fit tests, and power wiring instructions.  
+
+There are photos of the assembled print phere](./images).  
+
 
 ## Dashboard
 
