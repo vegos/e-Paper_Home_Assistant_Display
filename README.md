@@ -4,6 +4,9 @@ A MicroPython dashboard for the Raspberry Pi Pico 2 W and Waveshare
 Pico-ePaper-2.13 V4. It reads selected Home Assistant entities over the local
 network and displays them on the 2.13-inch monochrome e-Paper panel.
 
+![Powered-on e-paper dashboard in its orange 3D-printed enclosure](./images/R1002979.JPG)
+
+
 ## Hardware and Software
 
 | Component | Used | Reference |
@@ -21,6 +24,11 @@ keep it on a trusted LAN. No external Python packages need to be installed on
 the Pico; the application uses MicroPython modules and the included display
 driver.
 
+## 3D-printed enclosure
+
+The [enclosure folder](enclosure/) contains the printable case, recessed
+USB-C back cover, fit tests, and power wiring instructions.
+
 ## Dashboard
 
 The portrait screen is divided into three information areas:
@@ -37,12 +45,13 @@ unavailable entity values are displayed as `--`.
 
 ## Refresh and Power
 
-- Home Assistant is polled at least every 180 seconds. `POLL_INTERVAL_SECONDS`
-  can increase this interval, but cannot reduce it below 180 seconds.
+- The Pico waits at least 180 seconds after each poll completes before
+  starting the next one. Use `POLL_INTERVAL_SECONDS` to increase the wait.
 - The e-Paper is refreshed when a displayed value changes, subject to a minimum
   180-second interval between refreshes.
-- A full refresh is forced about every 23 hours, even if the readings have not
-  changed.
+- An unchanged display is refreshed at the first successful poll once the
+  current image is about 23 hours old. `Last Update` shows the poll time
+  associated with the image currently on screen.
 - The display controller enters sleep after an update. The Pico and Wi-Fi stay
   active between polls; this project does not put the Pico itself into sleep.
 
@@ -73,8 +82,8 @@ offset changes, or implement an automatic timezone/DST solution if required.
 ## Install and Run
 
 1. Install MicroPython firmware for the Raspberry Pi Pico 2 W.
-2. Copy `secrets.py.example` to `secrets.py` on your computer and fill in the
-   settings. Never put real credentials in the example file.
+2. Copy `src/secrets.py.example` to `secrets.py` on your computer and fill in
+   the settings. Keep the populated file local.
 3. In Thonny, select **MicroPython (Raspberry Pi Pico)** as the interpreter.
 4. Upload `main.py`, `epd2in13.py`, and `secrets.py` to the root (`/`) of the
    Pico filesystem.
@@ -82,8 +91,8 @@ offset changes, or implement an automatic timezone/DST solution if required.
    `main.py` automatically.
 
 The Pico and Home Assistant must be reachable on the same local network. The
-current API connection uses plain HTTP on port 8123. Use it only on a trusted
-LAN; do not expose this endpoint or token to the public internet.
+API connection uses plain HTTP. The example uses port 8123, and
+`HA_PORT` sets the port. Use the connection only on a trusted LAN.
 
 
 ## Troubleshooting
@@ -92,7 +101,8 @@ LAN; do not expose this endpoint or token to the public internet.
 - `Home Assistant HTTP 404`: check that the entity ID exists in Home Assistant.
 - `Wi-Fi connection timed out`: check the SSID, password, and 2.4 GHz coverage.
 - Incorrect Last Update time: verify `NTP_HOST` is reachable and adjust
-  `TIMEZONE_OFFSET_SECONDS` for the current season.
+  `TIMEZONE_OFFSET_SECONDS` for the current season. Restart the Pico after
+  fixing network access because the clock sync is tried once per boot.
 - After editing local files, upload them to the Pico again; saving in the
   computer workspace does not update the Pico filesystem.
 
